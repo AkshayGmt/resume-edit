@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online PDF Editor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #2563eb;
+      color: #fff;
+      padding: 15px;
+      text-align: center;
+    }
+    .container {
+      max-width: 900px;
+      margin: 30px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    input, button {
+      padding: 10px;
+      margin: 10px 0;
+      width: 100%;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #1e40af;
+    }
+    canvas {
+      border: 1px solid #ddd;
+      width: 100%;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Simple PDF Editor</h1>
+  <p>Upload PDF → Add Text → Download Edited PDF</p>
+
+  <!-- Google AdSense Header Ad -->
+  <!-- Replace ca-pub-XXXXXXXXXXXX with your AdSense Publisher ID -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+  <ins class="adsbygoogle"
+       style="display:block"
+       data-ad-client="ca-pub-XXXXXXXXXXXX"
+       data-ad-slot="1234567890"
+       data-ad-format="auto"
+       data-full-width-responsive="true"></ins>
+  <script>
+       (adsbygoogle = window.adsbygoogle || []).push({});
+  </script>
+</header>
+
+<div class="container">
+  <input type="file" id="pdfUpload" accept="application/pdf" />
+
+  <input type="text" id="textInput" placeholder="Enter text to add on PDF" />
+
+  <button onclick="showEmailGate()">Edit & Download PDF</button>
+
+  <canvas id="pdfPreview"></canvas>
+</div>
+
+<script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<script>
+  const canvas = document.getElementById('pdfPreview');
+  const ctx = canvas.getContext('2d');
+
+  document.getElementById('pdfUpload').addEventListener('change', previewPDF);
+
+  async function previewPDF() {
+    const file = this.files[0];
+    if (!file) return;
+
+    const data = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data }).promise;
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({ scale: 1.5 });
+
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+
+    await page.render({ canvasContext: ctx, viewport }).promise;
+  }
+
+  async function editPDF() {
+    const fileInput = document.getElementById('pdfUpload');
+    const text = document.getElementById('textInput').value;
+
+    if (!fileInput.files[0]) {
+      alert('Please upload a PDF');
+      return;
+    }
+
+    const arrayBuffer = await fileInput.files[0].arrayBuffer();
+    const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+    const pages = pdfDoc.getPages();
+    const firstPage = pages[0];
+
+    firstPage.drawText(text || 'Edited with My PDF Editor', {
+      x: 50,
+      y: 700,
+      size: 20,
+      color: PDFLib.rgb(0, 0, 0)
+    });
+
+    const pdfBytes = await pdfDoc.save();
+    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'edited.pdf';
+    link.click();
+  }
+  // EMAIL GATE LOGIC
+  function showEmailGate() {
+    const email = prompt("Enter your email to download edited PDF:");
+    if (!email || !email.includes("@")) {
+      alert("Valid email required");
+      return;
+    }
+
+    // Store email locally (Phase 1)
+    let emails = JSON.parse(localStorage.getItem('pdf_emails') || '[]');
+    emails.push({ email: email, date: new Date().toISOString() });
+    localStorage.setItem('pdf_emails', JSON.stringify(emails));
+
+    editPDF();
+  }
+</script>
+
+<!-- Footer Ad -->
+<ins class="adsbygoogle"
+     style="display:block; text-align:center;"
+     data-ad-client="ca-pub-XXXXXXXXXXXX"
+     data-ad-slot="9876543210"
+     data-ad-format="auto"></ins>
+<script>
+     (adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+
+</body>
+</html>
